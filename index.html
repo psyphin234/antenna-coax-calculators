@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="en-ZA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Antenna Length & Coax Loss Calculator | PsyPhin</title>
+<meta name="description" content="Free antenna length calculator (dipole, quarter-wave, 5/8-wave) and coax cable loss calculator with datasheet figures for RG-58, RG-213, LMR-400 and more.">
+<link rel="canonical" href="https://antenna.psyphin.co.za/">
+<meta name="theme-color" content="#040817">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Antenna Length & Coax Loss Calculator">
+<meta property="og:description" content="Cut an antenna to length for your frequency, and see how much of your radio's power the coax throws away as heat.">
+<meta property="og:url" content="https://antenna.psyphin.co.za/">
+<meta property="og:image" content="https://psyphin.co.za/assets/img/projects/antenna-coax.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="favicon-96x96.png" type="image/png" sizes="96x96">
+<link rel="icon" href="favicon-192x192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
+<script src="circuit.js" defer></script>
+<style>
+/* Design tokens: taken from psyphin.co.za so this page matches the main site */
+:root {
+  --bg: #040817; --surface: #0b1330; --surface-2: #101a3c;
+  --glass: rgba(11, 19, 48, 0.58); --border: rgba(120, 170, 255, 0.14);
+  --metal-light: #eaf2ff; --metal: #a8b7d6; --metal-dark: #7487ad;
+  --text: #eaf2ff; --text-muted: #a8b7d6;
+  --accent: #4cc9ff; --accent-strong: #2f6bff; --accent-glow: rgba(76, 201, 255, 0.35);
+  --violet: #7c5cff; --green: #2ee6a6; --amber: #ffc857; --red: #ff7a88;
+  --radius: 18px; --max-width: 1040px;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Sora", "Inter", system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  position: relative; margin: 0; background: var(--bg); color: var(--text);
+  font-family: var(--font-body); font-size: 1rem; line-height: 1.6;
+  -webkit-font-smoothing: antialiased; overflow-x: hidden;
+}
+a { color: var(--accent); }
+::selection { background: rgba(76, 201, 255, 0.35); color: #fff; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------- circuit-board background + aurora glow (same as main site) ---------- */
+body::before, body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+body::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none'%3E%3Cfilter id='g' filterUnits='userSpaceOnUse' x='-20' y='-20' width='220' height='220'%3E%3CfeGaussianBlur stdDeviation='1.8' result='b'/%3E%3CfeMerge%3E%3CfeMergeNode in='b'/%3E%3CfeMergeNode in='SourceGraphic'/%3E%3C/feMerge%3E%3C/filter%3E%3Cg filter='url(%23g)'%3E%3Cg stroke='%233fb6ff' stroke-opacity='0.18' stroke-width='1.1'%3E%3Cpath d='M0 40h46l18 18h44M108 58v42l18 18h54M24 180v-44l18-18h34M180 22h-34L124 0M76 118v-20l-14-14H0M146 180v-26l12-12h22'/%3E%3C/g%3E%3Cg stroke='%235cc8ff' stroke-opacity='0.38'%3E%3Ccircle cx='108' cy='58' r='2.6'/%3E%3Ccircle cx='76' cy='118' r='2.6'/%3E%3Ccircle cx='146' cy='22' r='2.6'/%3E%3Ccircle cx='146' cy='154' r='2.6'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+body::after {
+  z-index: -2; inset: -20%;
+  background:
+    radial-gradient(38% 32% at 82% 8%, rgba(47, 107, 255, 0.3), transparent 70%),
+    radial-gradient(30% 28% at 10% 40%, rgba(124, 92, 255, 0.18), transparent 70%),
+    radial-gradient(34% 30% at 70% 85%, rgba(0, 180, 255, 0.12), transparent 70%);
+}
+
+/* circuit.js draws the animated board and hides the static tile above (same two rules as the main site) */
+.fx-circuit body::before { display: none; }
+.circuit-fx { position: fixed; top: 0; left: 0; z-index: -1; pointer-events: none; }
+
+.wrap { max-width: var(--max-width); margin: 0 auto; padding: 0 16px; }
+
+/* ---------- site header (links back to the main site) ---------- */
+.site-header-inner { display: flex; align-items: center; justify-content: flex-start; max-width: var(--max-width); margin: 0 auto; padding: 14px 16px; }
+
+/* ---------- hero ---------- */
+.hero { position: relative; max-width: var(--max-width); margin: 0 auto; padding: 0 16px 20px; overflow-x: clip; }
+.hero::before {
+  content: ""; position: absolute; top: 30%; left: 50%; width: min(700px, 130%); height: 420px; transform: translate(-50%, -50%);
+  z-index: -1; pointer-events: none;
+  background: radial-gradient(ellipse at center, rgba(47, 107, 255, 0.28), rgba(76, 201, 255, 0.08) 40%, transparent 70%);
+}
+.hero-logo {
+  display: block; width: 60%; max-width: 320px; height: auto; margin: 0 auto 8px; mix-blend-mode: screen;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 5%, #000 95%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent), linear-gradient(transparent, #000 5%, #000 95%, transparent);
+  mask-composite: intersect;
+}
+.pill-link {
+  display: inline-flex; align-items: center; padding: 6px 14px; margin-bottom: 18px; border-radius: 999px;
+  border: 1px solid var(--border); background: rgba(11, 19, 48, .6); color: var(--text); text-decoration: none;
+  font-family: var(--font-display); font-weight: 500; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase;
+  transition: border-color .2s, box-shadow .2s;
+}
+.site-header .pill-link { margin-bottom: 0; }
+.pill-link:hover { border-color: rgba(76, 201, 255, .5); box-shadow: 0 0 20px -6px var(--accent-glow); }
+h1, .calc > h2 {
+  margin: 0 0 8px; font-family: var(--font-display); font-weight: 600; letter-spacing: .12em; text-transform: uppercase;
+  background: linear-gradient(100deg, #ffffff 0%, #d6ecff 40%, #7fd6ff 75%, #8f7bff 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+h1 { font-size: clamp(1.45rem, 4.6vw, 2.1rem); line-height: 1.2; }
+h1::after, .calc > h2::after {
+  content: ""; display: block; width: 56px; height: 2px; margin-top: 10px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), var(--violet)); box-shadow: 0 0 12px var(--accent-glow);
+}
+.hero p { margin: 14px 0 0; max-width: 64ch; color: var(--text-muted); font-size: 1.02rem; }
+.tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 16px 0 0; }
+.tags li {
+  padding: 2px 10px; font-size: .75rem; font-weight: 500; letter-spacing: .04em; color: var(--accent);
+  background: rgba(76, 201, 255, .08); border: 1px solid rgba(76, 201, 255, .28); border-radius: 999px;
+}
+.tags li.tag--green { color: var(--green); background: rgba(46, 230, 166, .08); border-color: rgba(46, 230, 166, .32); }
+.tags li.tag--amber { color: var(--amber); background: rgba(255, 200, 87, .08); border-color: rgba(255, 200, 87, .32); }
+
+/* ---------- sticky calculator nav ---------- */
+.nav {
+  position: sticky; top: 0; z-index: 20; margin-top: 8px;
+  background: rgba(4, 8, 23, .78); backdrop-filter: blur(12px) saturate(140%); -webkit-backdrop-filter: blur(12px) saturate(140%);
+  border-bottom: 1px solid rgba(76, 201, 255, .22); box-shadow: 0 8px 30px -12px rgba(0, 0, 0, .7);
+}
+.nav ul { list-style: none; display: flex; gap: 8px; margin: 0 auto; padding: 10px 16px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: rgba(76, 201, 255, .3) transparent; max-width: var(--max-width); }
+.nav a {
+  display: block; white-space: nowrap; text-decoration: none; color: var(--metal);
+  font-family: var(--font-display); font-weight: 500; font-size: .7rem; letter-spacing: .12em; text-transform: uppercase;
+  padding: 8px 14px; border-radius: 999px; background: rgba(11, 19, 48, .6); border: 1px solid var(--border);
+  transition: color .2s, border-color .2s, box-shadow .2s;
+}
+.nav a:hover { color: var(--accent); border-color: rgba(76, 201, 255, .4); }
+.nav a.on { color: var(--accent); border-color: rgba(76, 201, 255, .6); background: rgba(76, 201, 255, .1); box-shadow: 0 0 18px -6px var(--accent-glow); }
+
+/* ---------- calculator cards (glass, like the main site's cards) ---------- */
+main { padding: 26px 0 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.calc, .calc-body > * { min-width: 0; }
+.calc {
+  position: relative; padding: 24px; scroll-margin-top: 70px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .035), rgba(255, 255, 255, .008)), var(--glass);
+  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid var(--border); border-radius: var(--radius);
+  box-shadow: 0 24px 48px -24px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .05);
+}
+.calc::before {
+  content: ""; position: absolute; top: 0; left: 24px; right: 24px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(76, 201, 255, .7), rgba(124, 92, 255, .55), transparent);
+}
+.calc > h2 { font-size: 1.15rem; margin-bottom: 6px; }
+.calc > h2::after { width: 40px; margin-bottom: 14px; }
+.calc > .sub { margin: 0 0 20px; color: var(--text-muted); max-width: 72ch; }
+.calc-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 22px; align-items: start; }
+.inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 12px; align-content: start; }
+.inputs .full { grid-column: 1 / -1; }
+.results {
+  display: grid; gap: 12px; padding: 18px; border-radius: 14px;
+  background: rgba(16, 26, 60, .55); border: 1px solid var(--border);
+}
+.empty { margin: 0; color: var(--text-muted); }
+
+.field { display: grid; gap: 5px; align-content: start; min-width: 0; }
+.field .lbl { font-size: .84rem; font-weight: 600; color: var(--text); }
+.field small { color: var(--metal-dark); font-size: .78rem; line-height: 1.4; }
+.input-wrap { display: flex; align-items: stretch; border: 1px solid var(--border); border-radius: 10px; background: rgba(4, 8, 23, .65); overflow: hidden; min-width: 0; transition: border-color .2s, box-shadow .2s; }
+.input-wrap:focus-within { border-color: rgba(76, 201, 255, .6); box-shadow: 0 0 0 3px rgba(76, 201, 255, .16); }
+.input-wrap input { flex: 1; min-width: 0; width: 100%; border: 0; background: transparent; color: var(--text); font: inherit; font-variant-numeric: tabular-nums; padding: 0 12px; height: 44px; outline: none; }
+.input-wrap input::placeholder { color: var(--metal-dark); }
+.input-wrap .unit, .input-wrap select {
+  display: flex; align-items: center; padding: 0 12px; color: var(--metal); background: rgba(120, 170, 255, .08);
+  border: 0; border-left: 1px solid var(--border); font: inherit; font-size: .88rem;
+}
+.input-wrap select { cursor: pointer; padding-right: 6px; outline: none; color: var(--text); }
+select option, select optgroup { background: #0b1330; color: #eaf2ff; }
+select.sel {
+  width: 100%; height: 44px; font: inherit; color: var(--text); min-width: 0; padding: 0 10px; border-radius: 10px;
+  background: rgba(4, 8, 23, .65); border: 1px solid var(--border);
+}
+select.sel:focus { outline: none; border-color: rgba(76, 201, 255, .6); box-shadow: 0 0 0 3px rgba(76, 201, 255, .16); }
+input[type=number] { -moz-appearance: textfield; }
+
+/* results */
+.big {
+  font-family: var(--font-display); font-size: clamp(1.7rem, 5vw, 2.3rem); font-weight: 700; letter-spacing: -.01em; line-height: 1.15; font-variant-numeric: tabular-nums;
+  background: linear-gradient(100deg, #ffffff 0%, #bfe9ff 55%, #4cc9ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.sub { color: var(--text-muted); }
+.headline { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
+.kv { display: grid; margin: 0; }
+.kv > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--border); font-size: .93rem; }
+.kv > div:first-child { border-top: 0; }
+.kv dt { color: var(--text-muted); }
+.kv dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.note { padding: 10px 12px; border-radius: 10px; font-size: .9rem; line-height: 1.45; border: 1px solid transparent; }
+.note.good { background: rgba(46, 230, 166, .09); border-color: rgba(46, 230, 166, .3); color: var(--green); }
+.note.warn { background: rgba(255, 200, 87, .09); border-color: rgba(255, 200, 87, .32); color: var(--amber); }
+.note.bad { background: rgba(255, 122, 136, .1); border-color: rgba(255, 122, 136, .35); color: var(--red); }
+.note.info { background: rgba(76, 201, 255, .07); border-color: rgba(76, 201, 255, .24); color: #cfe9ff; }
+.note b { font-weight: 700; }
+
+.tablewrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; background: rgba(4, 8, 23, .5); }
+table { border-collapse: collapse; width: 100%; font-size: .87rem; font-variant-numeric: tabular-nums; }
+th, td { padding: 8px 11px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+th { font-family: var(--font-display); font-weight: 500; font-size: .68rem; text-transform: uppercase; letter-spacing: .1em; color: var(--metal); background: rgba(120, 170, 255, .06); }
+tr:last-child td { border-bottom: 0; }
+tr.rec td { background: rgba(76, 201, 255, .12); font-weight: 700; }
+td.num, th.num { text-align: right; }
+td.wrapcell { white-space: normal; min-width: 120px; }
+td.wrapcell .sub { display: block; font-weight: 400; font-size: .78rem; }
+caption { caption-side: bottom; text-align: left; padding: 8px 11px; font-size: .78rem; color: var(--metal-dark); }
+
+/* misc */
+details { border: 1px solid var(--border); border-radius: 14px; background: rgba(11, 19, 48, .6); padding: 0 16px; }
+details + details { margin-top: 10px; }
+summary { cursor: pointer; padding: 14px 0; font-weight: 600; }
+details p, details ul { margin: 0 0 14px; color: var(--text-muted); }
+details ul { padding-left: 20px; }
+details .tablewrap { margin: 0 0 14px; }
+.refgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.refgrid > * { min-width: 0; }
+h3 { margin: 4px 0 8px; font-family: var(--font-display); font-weight: 600; font-size: .85rem; letter-spacing: .1em; text-transform: uppercase; color: var(--metal-light); }
+.formula { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: .85rem; background: rgba(120, 170, 255, .1); padding: 2px 6px; border-radius: 6px; }
+.warnbox { margin-top: 24px; }
+footer { position: relative; margin-top: 34px; padding: 32px 0 44px; text-align: center; color: var(--metal-dark); font-size: .875rem; }
+footer p { margin: 0 auto 8px; max-width: 80ch; }
+footer a { color: var(--accent); }
+
+/* ---------- explainer drawings and the chart ---------- */
+.viz { margin: 22px 0 0; padding: 14px 14px 12px; border-radius: 14px; background: rgba(4, 8, 23, .5); border: 1px solid var(--border); min-width: 0; }
+.viz-svg { position: relative; overflow-x: auto; scrollbar-width: thin; scrollbar-color: rgba(76, 201, 255, .3) transparent; }
+.viz svg { display: block; width: 100%; min-width: 600px; height: auto; }
+.viz figcaption { margin-top: 10px; font-size: .88rem; line-height: 1.55; color: var(--text-muted); }
+.viz figcaption b { color: var(--text); }
+.viz-title { margin: 0 0 10px; font-family: var(--font-display); font-weight: 600; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--metal); }
+.viz-hint { display: none; margin: 6px 0 0; font-size: .75rem; color: var(--metal-dark); text-align: center; }
+@media (max-width: 700px) { .viz-hint { display: block; } }
+.vt { fill: var(--text); font: 600 15px var(--font-body); }
+.vm { fill: var(--metal); font: 500 13px var(--font-body); }
+.vs { fill: var(--metal); font: 500 12px var(--font-body); }
+.vh { fill: var(--text); font: 700 18px var(--font-display); }
+.vseg { fill: #fff; font: 700 13px var(--font-body); }
+.vsegd { fill: #031022; font: 700 13px var(--font-body); }
+.vflow { fill: none; stroke-linecap: round; stroke-dasharray: 1 22; animation: vflow linear infinite; }
+@keyframes vflow { to { stroke-dashoffset: -23; } }
+.vheat { transform-box: fill-box; animation: vheat 2.2s ease-out infinite; }
+@keyframes vheat { 0% { opacity: 0; transform: translateY(8px); } 35% { opacity: .9; } 100% { opacity: 0; transform: translateY(-12px); } }
+.vbar { transition: width .4s ease; }
+@media (prefers-reduced-motion: reduce) { .vflow, .vheat { animation: none; } .vbar { transition: none; } }
+
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 8px; padding: 0; list-style: none; font-size: .82rem; color: var(--text-muted); }
+.legend li { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
+.legend.blocks i { width: 12px; height: 12px; border-radius: 3px; }
+.tip {
+  position: absolute; z-index: 5; pointer-events: none; min-width: 150px; padding: 9px 11px; border-radius: 10px;
+  background: rgba(8, 16, 41, .96); border: 1px solid rgba(76, 201, 255, .35); box-shadow: 0 10px 30px -8px rgba(0, 0, 0, .8);
+  font-size: .8rem; line-height: 1.45; color: var(--text-muted);
+}
+.tip .th { margin-bottom: 4px; font-size: .75rem; color: var(--metal); }
+.tip .tr { display: flex; align-items: center; gap: 8px; }
+.tip .tr i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; flex: none; }
+.tip .tr b { min-width: 62px; color: var(--text); font-variant-numeric: tabular-nums; }
+#chart-hit:focus-visible { outline: none; }
+
+@media (max-width: 820px) {
+  .calc-body { grid-template-columns: minmax(0, 1fr); }
+  .calc { padding: 20px 16px; }
+  .calc::before { left: 16px; right: 16px; }
+}
+@media (max-width: 440px) {
+  .inputs { grid-template-columns: minmax(0, 1fr); }
+}
+@media print { .nav, .site-header-inner { display: none !important; } .calc { break-inside: avoid; box-shadow: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body id="top">
+
+<header class="site-header">
+  <div class="site-header-inner">
+    <a class="pill-link" href="https://psyphin.co.za/#tools"><span aria-hidden="true">←</span>&nbsp;More PsyPhin tools</a>
+  </div>
+</header>
+
+<section class="hero">
+  <img class="hero-logo" src="logo-800.jpg" alt="PsyPhin" width="320" height="174">
+  <h1>Antenna length &amp; coax loss</h1>
+  <p>How long to cut an antenna for your frequency, and how much of your radio's power the coax feeding it throws away as heat. Cable figures come from the makers' own datasheets.</p>
+  <ul class="tags">
+    <li>Quarter-wave, ⅝-wave and dipole</li>
+    <li>RG-58, RG-213, LMR-400 and more</li>
+    <li class="tag--green">Free, no sign-up</li>
+    <li class="tag--amber">Your inputs never leave your browser</li>
+    <li>Metres and feet</li>
+  </ul>
+</section>
+
+<nav class="nav" aria-label="Calculators">
+  <ul id="navlist">
+    <li><a href="#antenna-length">Antenna length</a></li>
+    <li><a href="#coax-loss">Coax loss</a></li>
+    <li><a href="#coax-cut">Coax cut length</a></li>
+    <li><a href="#reference">Questions &amp; sources</a></li>
+  </ul>
+</nav>
+
+<div class="wrap">
+<noscript><p class="note warn" style="margin-top:20px">These calculators need JavaScript. Please enable it in your browser.</p></noscript>
+<main>
+
+<!-- ============ 1. ANTENNA LENGTH ============ -->
+<section class="calc" id="antenna-length">
+  <h2>Antenna length</h2>
+  <p class="sub">The length of a quarter-wave whip, a ⅝-wave whip and a half-wave dipole for your frequency. All three are drawn to the same scale underneath.</p>
+  <div class="calc-body">
+    <div class="inputs">
+      <label class="field full"><span class="lbl">Band (optional shortcut)</span>
+        <select class="sel" id="a-band" aria-label="Band shortcut"></select>
+        <small>Picks a typical frequency in that band. Or type your own below.</small>
+      </label>
+      <label class="field"><span class="lbl">Frequency</span>
+        <span class="input-wrap"><input id="a-f" type="number" inputmode="decimal" step="any" min="0.1" max="10000" value="145"><span class="unit">MHz</span></span>
+        <small>0.1 to 10,000 MHz.</small>
+      </label>
+      <label class="field"><span class="lbl">End-effect factor</span>
+        <span class="input-wrap"><input id="a-k" type="number" inputmode="decimal" step="0.01" min="0.8" max="1" value="0.95"><span class="unit">k</span></span>
+        <small>0.95 is typical for wire and thin whips. Thicker elements need a smaller number.</small>
+      </label>
+      <div class="full"><span class="formula">length = 299.792 ÷ MHz × fraction × k</span></div>
+    </div>
+    <div class="results" id="a-out" aria-live="polite"></div>
+  </div>
+  <figure class="viz" id="a-viz-box" hidden>
+    <p class="viz-title">The three antennas, to one scale</p>
+    <div class="viz-svg" id="a-viz"></div>
+    <p class="viz-hint">Swipe sideways to see all of the drawing.</p>
+    <figcaption>The whips stand on a metal roof, which acts as the other half of the antenna. The dipole has two equal legs with the coax joined in the middle. A ⅝-wave whip is normally sold with a small matching coil at its base.</figcaption>
+  </figure>
+  <div class="note warn warnbox"><b>Licence-free radios:</b> do not cut or swap the antenna. ICASA's licence-free rules say the frequencies, transmitting power and external high-gain antenna must not be altered without a new type approval certificate. Cutting antennas to length is for amateur radio, licensed two-way radio and receive-only use. See <a href="https://radio.psyphin.co.za/">Which Two-Way Radio?</a> for what you may use.</div>
+</section>
+
+<!-- ============ 2. COAX LOSS ============ -->
+<section class="calc" id="coax-loss">
+  <h2>Coax cable loss</h2>
+  <p class="sub">How much of your radio's power is lost as heat in the cable, and how much reaches the antenna. A badly matched antenna adds extra loss on top, so the SWR is included.</p>
+  <div class="calc-body">
+    <div class="inputs">
+      <label class="field"><span class="lbl">Frequency</span>
+        <span class="input-wrap"><input id="c-f" type="number" inputmode="decimal" step="any" min="0.1" max="10000" value="145"><span class="unit">MHz</span></span>
+        <small>Follows the antenna frequency until you change it.</small>
+      </label>
+      <label class="field"><span class="lbl">Radio power</span>
+        <span class="input-wrap"><input id="c-pow" type="number" inputmode="decimal" step="any" min="0" value="25"><span class="unit">W</span></span>
+        <small>What the radio puts out.</small>
+      </label>
+      <label class="field full"><span class="lbl">Cable</span>
+        <select class="sel" id="c-cable" aria-label="Cable type"></select>
+      </label>
+      <div class="full inputs" id="c-custom" hidden style="padding:0">
+        <label class="field"><span class="lbl">Loss at your frequency</span>
+          <span class="input-wrap"><input id="c-cl" type="number" inputmode="decimal" step="any" min="0" value="5"><span class="unit">dB/100 m</span></span>
+          <small>From the cable's datasheet.</small>
+        </label>
+        <label class="field"><span class="lbl">Velocity factor</span>
+          <span class="input-wrap"><input id="c-cvf" type="number" inputmode="decimal" step="any" min="30" max="100" value="66"><span class="unit">%</span></span>
+        </label>
+      </div>
+      <label class="field"><span class="lbl">Cable length</span>
+        <span class="input-wrap"><input id="c-len" type="number" inputmode="decimal" step="any" min="0" value="5"><select id="c-lenunit" aria-label="Length unit"><option value="m">m</option><option value="ft">ft</option></select></span>
+        <small>Radio to antenna, the whole run.</small>
+      </label>
+      <label class="field"><span class="lbl">Antenna SWR</span>
+        <span class="input-wrap"><input id="c-swr" type="number" inputmode="decimal" step="0.1" min="1" max="20" value="1.5"><span class="unit">: 1</span></span>
+        <small>As measured at the antenna end.</small>
+      </label>
+      <label class="field full"><span class="lbl">Extra loss from connectors, adapters or a lightning arrestor</span>
+        <span class="input-wrap"><input id="c-extra" type="number" inputmode="decimal" step="any" min="0" max="30" value="0"><span class="unit">dB</span></span>
+        <small>Leave at 0 if you do not know. Check the part's datasheet if it has one.</small>
+      </label>
+    </div>
+    <div class="results" id="c-out" aria-live="polite"></div>
+  </div>
+  <figure class="viz" id="c-flow-box" hidden>
+    <p class="viz-title">Where the power goes</p>
+    <div class="viz-svg" id="c-flow"></div>
+    <p class="viz-hint">Swipe sideways to see all of the drawing.</p>
+    <ul class="legend blocks" id="c-flow-legend"></ul>
+    <figcaption>The bar is the radio's full output. What is left on the right is what the antenna actually gets to radiate. The same loss weakens what you hear, because received signals travel down the same cable.</figcaption>
+  </figure>
+  <figure class="viz" id="c-chart-box" hidden>
+    <p class="viz-title">Loss against frequency, for your cable length</p>
+    <ul class="legend" id="c-chart-legend"></ul>
+    <div class="viz-svg" id="c-chart"></div>
+    <p class="viz-hint">Swipe sideways to see all of the chart.</p>
+    <figcaption>Each line follows the datasheet figures and stops where the datasheet does. Hover or use the left and right arrow keys to read every cable at one frequency. The table above gives the same numbers for your frequency.</figcaption>
+  </figure>
+</section>
+
+<!-- ============ 3. COAX CUT LENGTH ============ -->
+<section class="calc" id="coax-cut">
+  <h2>Coax cut length</h2>
+  <p class="sub">The real length of a piece of coax that is a quarter, half or full wavelength long. Radio waves travel slower inside cable, so the piece is shorter than in air. Used for matching sections, phasing lines, stubs and sleeve baluns.</p>
+  <div class="calc-body">
+    <div class="inputs">
+      <label class="field"><span class="lbl">Frequency</span>
+        <span class="input-wrap"><input id="u-f" type="number" inputmode="decimal" step="any" min="0.1" max="10000" value="145"><span class="unit">MHz</span></span>
+        <small>Follows the antenna frequency until you change it.</small>
+      </label>
+      <label class="field full"><span class="lbl">Cable</span>
+        <select class="sel" id="u-cable" aria-label="Cable type for cut length"></select>
+      </label>
+      <label class="field full" id="u-custom" hidden>
+        <span class="lbl">Velocity factor</span>
+        <span class="input-wrap"><input id="u-cvf" type="number" inputmode="decimal" step="any" min="30" max="100" value="66"><span class="unit">%</span></span>
+      </label>
+      <div class="full"><span class="formula">length = 299.792 ÷ MHz × velocity factor × fraction</span></div>
+    </div>
+    <div class="results" id="u-out" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============ REFERENCE ============ -->
+<section class="calc" id="reference">
+  <h2>Questions &amp; sources</h2>
+  <div class="refgrid">
+    <div>
+      <details><summary>Why is the antenna shorter than a true quarter wavelength?</summary>
+        <p>A real element has thickness, and the ends behave as if the antenna were slightly longer than the metal. So the metal is cut about 5% shorter than the free-space wavelength. That is the 0.95 in the calculator. Thick tubing, a short fat whip or a wire close to other metal can need a different number, anywhere from about 0.93 to 0.98. Treat the answer as a starting point. Cut a little long, then trim in small steps while watching the SWR on a meter or antenna analyser.</p></details>
+      <details><summary>What do the dB figures mean?</summary>
+        <p>Decibels are a ratio, so losses add up along the cable. Every 3 dB halves the power.</p>
+        <div class="tablewrap"><table>
+          <thead><tr><th class="num">Loss</th><th class="num">Power left</th><th class="num">Power lost</th></tr></thead>
+          <tbody>
+            <tr><td class="num">0.5 dB</td><td class="num">89%</td><td class="num">11%</td></tr>
+            <tr><td class="num">1 dB</td><td class="num">79%</td><td class="num">21%</td></tr>
+            <tr><td class="num">2 dB</td><td class="num">63%</td><td class="num">37%</td></tr>
+            <tr><td class="num">3 dB</td><td class="num">50%</td><td class="num">50%</td></tr>
+            <tr><td class="num">6 dB</td><td class="num">25%</td><td class="num">75%</td></tr>
+            <tr><td class="num">10 dB</td><td class="num">10%</td><td class="num">90%</td></tr>
+          </tbody></table></div></details>
+      <details><summary>Is a good SWR reading proof of a good antenna system?</summary>
+        <p>No. Reflected power also has to travel back down the cable, and a lossy cable weakens it on the way. So a long run of thin cable makes the SWR at the radio look better than it really is at the antenna. In the extreme, a very lossy cable can still read a low SWR with no antenna connected at all. Measure at the antenna end when you can, and use the loss figure here to judge the cable itself.</p></details>
+      <details><summary>Does a high SWR matter more than cable loss?</summary>
+        <p>On a short run of good cable, a moderate SWR costs very little. An SWR of 2:1 means about 11% of the power is reflected at the antenna. The calculator assumes your radio still puts out its full rated power, so what it shows as "extra loss from the SWR" is only the added heat in the cable from the reflected power travelling up and down it. Long, lossy cable is where both problems add up. The bigger worry with a high SWR is usually the radio's output stage, because many radios cut their power or can be damaged when the SWR is high.</p></details>
+      <details><summary>Which cable should I use?</summary>
+        <ul>
+          <li>Thicker cable has lower loss, but it is heavier, stiffer and harder to fit connectors to.</li>
+          <li>Loss rises with frequency. A cable that is fine on HF or CB can lose a big share of the power on UHF. Check the comparison table for your own frequency and length.</li>
+          <li>Keep the run as short as you sensibly can. Moving the radio closer to the antenna beats buying fancy cable.</li>
+          <li>Use 50 ohm cable for two-way radios and most amateur antennas. 75 ohm cable is made for TV and satellite.</li>
+        </ul></details>
+      <details><summary>Why is the loss in my table higher than the datasheet?</summary>
+        <p>The datasheet figures are nominal or typical numbers for new cable at room temperature. Loss goes up as the cable warms, ages, gets wet inside or is bent sharply. Connectors that are badly fitted add loss as well. Treat the numbers as the best you can expect.</p></details>
+      <details><summary>What if my cable is not in the list?</summary>
+        <p>Choose "Other cable" and type in the loss per 100 m at your frequency from its datasheet, along with its velocity factor. The loss and power numbers update straight away. The comparison table and chart show the five listed cables only.</p></details>
+      <details><summary>Where do the numbers come from?</summary>
+        <ul>
+          <li>Wavelength is 299.792458 divided by the frequency in MHz, in metres. The speed of light is exact.</li>
+          <li>Whip and dipole lengths are the textbook fractions of a wavelength, multiplied by the end-effect factor. The ideal gains (5.2 dBi, 8.2 dBi and 2.15 dBi) are the standard theory figures for a thin antenna over a perfect ground plane or in free space. A vehicle roof is not a perfect ground plane, so real gain is lower.</li>
+          <li>Cable loss, velocity factor and thickness come from the makers' datasheets: <a href="https://catalog.belden.com/techdata/en/8216_techdata.pdf">Belden 8216 (RG-174)</a>, <a href="https://catalog.belden.com/techdata/en/8240_techdata.pdf">Belden 8240 (RG-58)</a>, <a href="https://catalog.belden.com/techdata/en/9258_techdata.pdf">Belden 9258 (RG-8X)</a> and <a href="https://catalog.belden.com/techdata/en/8267_techdata.pdf">Belden 8267 (RG-213)</a>, all nominal attenuation, plus the Times Microwave LMR-400 datasheet as published by <a href="https://www.fairviewmicrowave.com/content/dam/infinite-electronics/product-assets/fairview-microwave/product-datasheets/LMR-400.pdf">Fairview Microwave</a>, typical attenuation. Datasheets read on 5 December 2026.</li>
+          <li>Between datasheet points the loss is interpolated on a log scale. Below the lowest point it is scaled by the square root of frequency. Above the highest point it is extended along the last part of the curve. These cases are marked "est." in the table.</li>
+          <li>The extra loss from SWR uses the standard transmission line formula: total loss = 10 × log10 of (a² − Γ²) ÷ (a × (1 − Γ²)), where a is the matched loss as a power ratio and Γ is the reflection coefficient at the antenna, (SWR − 1) ÷ (SWR + 1).</li>
+          <li>The Belden cables are commonly called RG-174, RG-58, RG-8X and RG-213, but each maker's own cable differs a little. A cable from another maker with the same name can have more loss.</li>
+        </ul></details>
+      <details><summary>Safety</summary>
+        <p>Never put up an antenna where it could fall on, or be blown into, power lines. Keep people well away from an antenna while you transmit, and keep a high-power antenna out of reach. If the antenna is on a mast, think about lightning protection. This page gives estimates for planning, so check the manufacturer's information for your own radio and antenna.</p></details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <p><strong>Antenna &amp; Coax</strong> is part of <a href="https://psyphin.co.za/">PsyPhin</a>. All calculations happen in your browser. The numbers you enter are never sent anywhere. Page visits are counted with privacy-friendly analytics (GoatCounter, no cookies).</p>
+  <p>Results are estimates. A transmitter must always be used within its licence and the rules of the regulator, ICASA in South Africa.</p>
+  <p><a href="#top">Back to top ↑</a></p>
+</footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.prototype.slice.call((r || document).querySelectorAll(s));
+  const C0 = 299.792458;             // speed of light, in metres per microsecond (MHz x metres)
+  const FT_PER_100FT_M = 30.48;      // 100 ft in metres is 30.48 m
+
+  /* ============ formatting ============ */
+  function nf(n, d) {
+    if (d === undefined) d = 2;
+    if (!isFinite(n)) return '–';
+    return n.toLocaleString('en-GB', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+  }
+  function fmtM(m) {
+    if (!isFinite(m)) return '–';
+    if (m < 1) return nf(m * 1000, 0) + ' mm';
+    if (m < 10) return nf(m, 3) + ' m';
+    if (m < 100) return nf(m, 2) + ' m';
+    return nf(m, 1) + ' m';
+  }
+  function fmtFt(m) {
+    if (!isFinite(m)) return '–';
+    const inch = m / 0.0254;
+    if (inch < 12) return nf(inch, 1) + ' in';
+    let ft = Math.floor(inch / 12), rest = inch - ft * 12;
+    if (rest >= 11.95) { ft += 1; rest = 0; }
+    if (ft >= 30) return nf(m / 0.3048, 1) + ' ft';
+    return ft + ' ft ' + nf(rest, 1) + ' in';
+  }
+  function note(level, html) { return '<div class="note ' + level + '">' + html + '</div>'; }
+  function num(id) { const v = parseFloat($('#' + id).value); return isFinite(v) ? v : NaN; }
+  function bad(msg) { return '<p class="empty">' + msg + '</p>'; }
+
+  /* ============ data ============ */
+  // Datasheet attenuation, dB per 100 ft, as [MHz, dB]. See the "Where do the numbers come from" section.
+  const CABLES = [
+    { id: 'rg174', name: 'RG-174', maker: 'Belden 8216', vf: 0.66, od: 2.79, z: '50', col: '#338ced',
+      pts: [[1, 1.9], [10, 3.3], [50, 5.8], [100, 8.4], [200, 12.5], [400, 19.0], [700, 27.0], [900, 31.0], [1000, 34.0]] },
+    { id: 'rg58', name: 'RG-58', maker: 'Belden 8240', vf: 0.66, od: 4.90, z: '52', col: '#e76624',
+      pts: [[1, 0.3], [10, 1.1], [50, 2.5], [100, 3.8], [200, 5.6], [400, 8.4], [700, 11.7], [900, 13.7], [1000, 14.5]] },
+    { id: 'rg8x', name: 'RG-8X', maker: 'Belden 9258', vf: 0.82, od: 6.15, z: '50', col: '#00a888',
+      pts: [[1, 0.3], [10, 0.9], [50, 2.1], [100, 3.1], [200, 4.5], [400, 6.6], [700, 9.1], [900, 10.7], [1000, 11.2]] },
+    { id: 'rg213', name: 'RG-213', maker: 'Belden 8267', vf: 0.66, od: 10.3, z: '50', col: '#d28e05',
+      pts: [[1, 0.17], [10, 0.55], [50, 1.3], [100, 1.9], [200, 2.7], [400, 4.1], [700, 6.5], [900, 7.6], [1000, 8.0], [4000, 21.5]] },
+    { id: 'lmr400', name: 'LMR-400', maker: 'Times Microwave', vf: 0.85, od: 10.29, z: '50', col: '#e24d8b',
+      pts: [[50, 0.9], [150, 1.5], [220, 1.9], [450, 2.7], [900, 3.9], [1500, 5.1], [1800, 5.7], [2000, 6.0], [2500, 6.8], [5800, 10.8]] }
+  ];
+  const BANDS = [
+    ['', 'Choose a band…'],
+    [3.65, 'Amateur 80 m (3.65 MHz)'],
+    [7.1, 'Amateur 40 m (7.1 MHz)'],
+    [14.2, 'Amateur 20 m (14.2 MHz)'],
+    [27.2, 'CB, 27 MHz band (27.2 MHz)'],
+    [28.5, 'Amateur 10 m (28.5 MHz)'],
+    [145, 'Amateur 2 m (145 MHz)'],
+    [160, 'VHF two-way band, 146 to 174 MHz (160 MHz)'],
+    [435, 'Amateur 70 cm (435 MHz)'],
+    [446.1, 'PMR446 licence-free UHF (446.1 MHz)'],
+    [868, 'LoRa and IoT, 868 MHz'],
+    [1575.42, 'GPS L1 (1575.42 MHz)'],
+    [2437, 'Wi-Fi 2.4 GHz, channel 6 (2437 MHz)']
+  ];
+  const TYPES = [
+    { name: 'Quarter-wave whip', frac: 0.25, gain: '5.2 dBi' },
+    { name: '⅝-wave whip', frac: 0.625, gain: '8.2 dBi' },
+    { name: 'Half-wave dipole, end to end', frac: 0.5, gain: '2.15 dBi' },
+    { name: 'Half-wave dipole, each leg', frac: 0.25, gain: '' }
+  ];
+
+  /* ============ cable maths ============ */
+  // Loss in dB per 100 ft at f MHz, plus whether it is an estimate (outside the datasheet range).
+  function loss100ft(c, f) {
+    const p = c.pts, n = p.length;
+    if (f < p[0][0]) return { a: p[0][1] * Math.sqrt(f / p[0][0]), est: true };
+    if (f > p[n - 1][0]) {
+      let j = 0;
+      for (let i = 0; i < n; i++) if (p[i][0] <= p[n - 1][0] / 2) j = i;
+      const s = Math.log(p[n - 1][1] / p[j][1]) / Math.log(p[n - 1][0] / p[j][0]);
+      return { a: p[n - 1][1] * Math.pow(f / p[n - 1][0], s), est: true };
+    }
+    for (let i = 0; i < n - 1; i++) {
+      if (f <= p[i + 1][0]) {
+        const e = Math.log(p[i + 1][1] / p[i][1]) / Math.log(p[i + 1][0] / p[i][0]);
+        return { a: p[i][1] * Math.pow(f / p[i][0], e), est: false };
+      }
+    }
+    return { a: p[n - 1][1], est: false };
+  }
+  // Total power lost in the line (matched loss plus the extra from a mismatched load), in dB.
+  function lineLoss(A, swr) {
+    const g = (swr - 1) / (swr + 1), g2 = g * g, a = Math.pow(10, A / 10);
+    return 10 * Math.log10((a * a - g2) / (a * (1 - g2)));
+  }
+  function cableById(id) { return CABLES.filter(c => c.id === id)[0]; }
+
+  /* ============ fill the selects ============ */
+  $('#a-band').innerHTML = BANDS.map(b => '<option value="' + b[0] + '">' + b[1] + '</option>').join('');
+  const cableOpts = CABLES.map(c => '<option value="' + c.id + '">' + c.name + ' (' + c.maker + '), ' + nf(c.od, 1) + ' mm thick</option>').join('') +
+    '<option value="custom">Other cable, I will type its figures</option>';
+  $('#c-cable').innerHTML = cableOpts;
+  $('#u-cable').innerHTML = cableOpts;
+  $('#c-cable').value = 'rg58';
+  $('#u-cable').value = 'rg58';
+
+  /* ============ 1. ANTENNA LENGTH ============ */
+  function niceLen(maxM) {
+    const e = Math.pow(10, Math.floor(Math.log10(maxM)));
+    if (5 * e <= maxM) return 5 * e;
+    if (2 * e <= maxM) return 2 * e;
+    return e;
+  }
+  function drawAnt(f, k) {
+    const lam = C0 / f, Lq = 0.25 * lam * k, L58 = 0.625 * lam * k, Ld = 0.5 * lam * k;
+    const px = 190 / L58;                          // pixels per metre, so the tallest whip is 190 px
+    const nice = niceLen(150 / px);
+    const roofY = 250, x1 = 100, x2 = 230, cx = 485, dy = 120;
+    const h1 = Lq * px, h2 = L58 * px, half = Ld * px / 2;
+    const barX = 440, barY = 256;
+    return '<svg viewBox="0 0 640 290" role="img" aria-label="Quarter-wave whip, five-eighths-wave whip and half-wave dipole drawn to the same scale">' +
+      '<rect x="30" y="' + roofY + '" width="300" height="10" rx="5" fill="#1a2a5c" stroke="#4a6fb5" stroke-width="1"/>' +
+      '<text class="vs" x="34" y="' + (roofY + 26) + '">Metal roof or ground plane</text>' +
+      // quarter-wave whip
+      '<line x1="' + x1 + '" y1="' + roofY + '" x2="' + x1 + '" y2="' + (roofY - h1) + '" stroke="#4cc9ff" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="' + x1 + '" cy="' + (roofY - h1) + '" r="4" fill="#4cc9ff" stroke="#081029" stroke-width="2"/>' +
+      '<text class="vt" x="' + (x1 + 12) + '" y="' + (roofY - h1 - 2) + '">¼ wave</text>' +
+      '<text class="vm" x="' + (x1 + 12) + '" y="' + (roofY - h1 + 15) + '">' + fmtM(Lq) + '</text>' +
+      // five-eighths whip
+      '<line x1="' + x2 + '" y1="' + roofY + '" x2="' + x2 + '" y2="' + (roofY - h2) + '" stroke="#7c5cff" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="' + x2 + '" cy="' + (roofY - h2) + '" r="4" fill="#7c5cff" stroke="#081029" stroke-width="2"/>' +
+      '<text class="vt" x="' + (x2 + 12) + '" y="' + (roofY - h2 + 4) + '">⅝ wave</text>' +
+      '<text class="vm" x="' + (x2 + 12) + '" y="' + (roofY - h2 + 21) + '">' + fmtM(L58) + '</text>' +
+      // dipole
+      '<line x1="' + (cx - half) + '" y1="' + dy + '" x2="' + (cx - 5) + '" y2="' + dy + '" stroke="#2ee6a6" stroke-width="3" stroke-linecap="round"/>' +
+      '<line x1="' + (cx + 5) + '" y1="' + dy + '" x2="' + (cx + half) + '" y2="' + dy + '" stroke="#2ee6a6" stroke-width="3" stroke-linecap="round"/>' +
+      '<circle cx="' + cx + '" cy="' + dy + '" r="5" fill="#0b1330" stroke="#2ee6a6" stroke-width="2"/>' +
+      '<path d="M' + cx + ' ' + (dy + 5) + 'V' + (dy + 56) + '" stroke="#a8b7d6" stroke-width="2" stroke-dasharray="5 4" fill="none"/>' +
+      '<text class="vs" x="' + (cx + 10) + '" y="' + (dy + 40) + '">to the radio</text>' +
+      '<text class="vt" x="' + cx + '" y="' + (dy - 40) + '" text-anchor="middle">½-wave dipole</text>' +
+      '<text class="vm" x="' + cx + '" y="' + (dy - 22) + '" text-anchor="middle">' + fmtM(Ld) + ' end to end</text>' +
+      '<line x1="' + (cx - half) + '" y1="' + (dy - 10) + '" x2="' + (cx - half) + '" y2="' + (dy + 10) + '" stroke="#a8b7d6" stroke-width="1"/>' +
+      '<line x1="' + (cx + half) + '" y1="' + (dy - 10) + '" x2="' + (cx + half) + '" y2="' + (dy + 10) + '" stroke="#a8b7d6" stroke-width="1"/>' +
+      // scale bar
+      '<line x1="' + barX + '" y1="' + barY + '" x2="' + (barX + nice * px) + '" y2="' + barY + '" stroke="#eaf2ff" stroke-width="2"/>' +
+      '<line x1="' + barX + '" y1="' + (barY - 5) + '" x2="' + barX + '" y2="' + (barY + 5) + '" stroke="#eaf2ff" stroke-width="2"/>' +
+      '<line x1="' + (barX + nice * px) + '" y1="' + (barY - 5) + '" x2="' + (barX + nice * px) + '" y2="' + (barY + 5) + '" stroke="#eaf2ff" stroke-width="2"/>' +
+      '<text class="vm" x="' + (barX + nice * px + 10) + '" y="' + (barY + 4) + '">scale: ' + fmtM(nice) + '</text>' +
+      '</svg>';
+  }
+  function calcAnt() {
+    const f = num('a-f'), k = num('a-k'), out = $('#a-out');
+    if (!(f >= 0.1 && f <= 10000)) { out.innerHTML = bad('Enter a frequency between 0.1 and 10,000 MHz.'); $('#a-viz-box').hidden = true; return false; }
+    if (!(k >= 0.8 && k <= 1)) { out.innerHTML = bad('The end-effect factor should be between 0.8 and 1. Use 0.95 if you are unsure.'); $('#a-viz-box').hidden = true; return false; }
+    const lam = C0 / f;
+    const rows = TYPES.map(t => {
+      const m = lam * t.frac * k;
+      return '<tr><td>' + t.name + '</td><td class="num">' + fmtM(m) + '</td><td class="num">' + fmtFt(m) + '</td><td class="num">' + (t.gain || '') + '</td></tr>';
+    }).join('');
+    out.innerHTML =
+      '<div class="headline"><span class="big">' + fmtM(lam) + '</span><span class="sub">full wavelength at ' + nf(f, 3) + ' MHz</span></div>' +
+      '<div class="tablewrap"><table><thead><tr><th>Antenna</th><th class="num">Metric</th><th class="num">Imperial</th><th class="num">Ideal gain</th></tr></thead><tbody>' + rows + '</tbody>' +
+      '<caption>Lengths include the end-effect factor of ' + nf(k, 2) + '. Ideal gain is for a thin antenna over a perfect ground plane, or the dipole in free space.</caption></table></div>' +
+      note('info', 'Cut a little long, then trim in small steps while watching the SWR. The whips need a metal ground plane such as a vehicle roof, or a set of radials.');
+    $('#a-viz').innerHTML = drawAnt(f, k);
+    $('#a-viz-box').hidden = false;
+    return true;
+  }
+
+  /* ============ 2. COAX LOSS ============ */
+  function coaxInputs() {
+    const id = $('#c-cable').value, isCustom = id === 'custom';
+    const unit = $('#c-lenunit').value;
+    const L = num('c-len');
+    return {
+      f: num('c-f'), P: num('c-pow'), swr: num('c-swr'), extra: num('c-extra'),
+      Lm: unit === 'ft' ? L * 0.3048 : L, id: id, custom: isCustom,
+      cl: num('c-cl'), cvf: num('c-cvf')
+    };
+  }
+  function evalRun(cable, v) {
+    // cable: a CABLES entry, or null for the custom cable typed in by the user
+    let A, est = false;
+    if (cable) { const r = loss100ft(cable, v.f); A = r.a * v.Lm / FT_PER_100FT_M; est = r.est; }
+    else { A = v.cl * v.Lm / 100; }
+    const line = lineLoss(A, v.swr), tot = line + v.extra;
+    const frac = Math.pow(10, -tot / 10);
+    return { A: A, line: line, tot: tot, frac: frac, W: v.P * frac, est: est };
+  }
+  function drawFlow(cable, v, r) {
+    const fracLine = Math.pow(10, -r.line / 10);
+    const fracMatched = Math.pow(10, -r.A / 10);
+    const pCableMatched = 1 - fracMatched;
+    const pSwr = Math.max(0, fracMatched - fracLine);
+    const pHw = fracLine * (1 - Math.pow(10, -v.extra / 10));
+    const pOut = r.frac;
+    const segs = [
+      { n: 'Reaches the antenna', p: pOut, c: '#338ced', t: 'vseg' },
+      { n: 'Heat in the cable', p: pCableMatched, c: '#e76624', t: 'vsegd' },
+      { n: 'Extra loss from the SWR', p: pSwr, c: '#00a888', t: 'vsegd' },
+      { n: 'Connectors and adapters', p: pHw, c: '#d28e05', t: 'vsegd' }
+    ];
+    // cable colour runs from blue (little loss) to red (lots of loss)
+    const t = Math.min(1, r.tot / 6);
+    const cr = Math.round(76 + (255 - 76) * t), cg = Math.round(201 + (122 - 201) * t), cb = Math.round(255 + (136 - 255) * t);
+    const cableCol = 'rgb(' + cr + ',' + cg + ',' + cb + ')';
+    const sw = cable ? Math.max(5, Math.min(14, cable.od * 1.3)) : 8;
+    const heatN = Math.min(8, Math.ceil((1 - r.frac) * 10));
+    let heat = '';
+    for (let i = 0; i < heatN; i++) {
+      const hx = 170 + (i + 0.5) * (300 / heatN);
+      heat += '<path class="vheat" style="animation-delay:' + (i * 0.27).toFixed(2) + 's" d="M' + hx + ' 62q5-6 0-12t0-12" fill="none" stroke="#ff7a88" stroke-width="2.5" stroke-linecap="round"/>';
+    }
+    let bar = '', x = 20;
+    const W = 600, gap = 2;
+    const live = segs.filter(s => s.p > 0.0005);
+    live.forEach((s, i) => {
+      const w = Math.max(0, s.p * W - (i < live.length - 1 ? gap : 0));
+      bar += '<rect class="vbar" x="' + x.toFixed(1) + '" y="168" width="' + w.toFixed(1) + '" height="28" rx="4" fill="' + s.c + '"><title>' + s.n + ': ' + nf(s.p * v.P, 2) + ' W (' + nf(s.p * 100, 1) + '%)</title></rect>';
+      if (w > 52) bar += '<text class="' + s.t + '" x="' + (x + 8).toFixed(1) + '" y="187">' + nf(s.p * 100, 0) + '%</text>';
+      x += s.p * W;
+    });
+    const cableName = cable ? cable.name : 'Your cable';
+    $('#c-flow-legend').innerHTML = segs.filter(s => s.p > 0.0005).map(s => '<li><i style="background:' + s.c + '"></i>' + s.n + '</li>').join('');
+    return '<svg viewBox="0 0 640 215" role="img" aria-label="The radio sends ' + nf(v.P, 1) + ' watts down the cable and ' + nf(r.W, 2) + ' watts reach the antenna">' +
+      '<rect x="20" y="52" width="110" height="66" rx="10" fill="#101a3c" stroke="#4cc9ff" stroke-opacity=".6"/>' +
+      '<text class="vt" x="75" y="80" text-anchor="middle">Radio</text><text class="vm" x="75" y="100" text-anchor="middle">' + nf(v.P, 1) + ' W out</text>' +
+      heat +
+      '<text class="vm" x="315" y="122" text-anchor="middle">' + cableName + ', ' + fmtM(v.Lm) + ', ' + nf(r.tot, 2) + ' dB lost in total</text>' +
+      '<path d="M565 85V44" stroke="#a8b7d6" stroke-width="3" stroke-linecap="round"/><circle cx="565" cy="42" r="4" fill="#a8b7d6" stroke="#081029" stroke-width="2"/>' +
+      '<path d="M130 85H565" stroke="' + cableCol + '" stroke-width="' + sw + '" stroke-linecap="round" fill="none" opacity=".9"/>' +
+      '<path class="vflow" d="M130 85H565" stroke="#031022" stroke-width="2.5" style="animation-duration:1.6s"/>' +
+      '<text class="vt" x="565" y="28" text-anchor="middle">Antenna</text>' +
+      '<text class="vm" x="565" y="112" text-anchor="middle">' + nf(r.W, 2) + ' W</text>' +
+      '<text class="vs" x="20" y="160">All of the radio\'s power</text>' + bar +
+      '</svg>';
+  }
+  // The chart: loss over the user's cable length for every listed cable, on log axes.
+  function drawChart(Lm, f) {
+    const W = 640, H = 330, ml = 58, mr = 16, mt = 24, mb = 48, pw = W - ml - mr, ph = H - mt - mb;
+    const x0 = 1, x1 = 6000;
+    let lo = Infinity, hi = 0;
+    CABLES.forEach(c => c.pts.forEach(p => { const v = p[1] * Lm / FT_PER_100FT_M; lo = Math.min(lo, v); hi = Math.max(hi, v); }));
+    const y0 = Math.max(1e-4, Math.pow(10, Math.floor(Math.log10(lo)))), y1 = Math.pow(10, Math.ceil(Math.log10(Math.max(hi, 3.5))));
+    const lx = v => Math.log10(v), X = v => ml + (lx(v) - lx(x0)) / (lx(x1) - lx(x0)) * pw, Y = v => mt + (1 - (Math.log10(v) - Math.log10(y0)) / (Math.log10(y1) - Math.log10(y0))) * ph;
+    const L100 = Lm / FT_PER_100FT_M;
+    let g = '';
+    for (let d = Math.round(Math.log10(y0)); d <= Math.round(Math.log10(y1)); d++) {
+      const v = Math.pow(10, d), y = Y(v).toFixed(1);
+      g += '<line x1="' + ml + '" y1="' + y + '" x2="' + (W - mr) + '" y2="' + y + '" stroke="#7487ad" stroke-opacity=".22"/><text class="vs" x="' + (ml - 8) + '" y="' + (Number(y) + 4) + '" text-anchor="end">' + nf(v, 4) + '</text>';
+    }
+    [1, 10, 100, 1000].forEach(t => {
+      const x = X(t).toFixed(1);
+      g += '<line x1="' + x + '" y1="' + mt + '" x2="' + x + '" y2="' + (H - mb) + '" stroke="#7487ad" stroke-opacity=".22"/><text class="vs" x="' + x + '" y="' + (H - mb + 18) + '" text-anchor="middle">' + t.toLocaleString('en-GB') + '</text>';
+    });
+    // reference lines at 1 dB and 3 dB
+    [[1, '1 dB, 21% lost'], [3, '3 dB, half lost']].forEach(r => {
+      if (r[0] > y0 && r[0] < y1) {
+        const y = Y(r[0]).toFixed(1);
+        g += '<line x1="' + ml + '" y1="' + y + '" x2="' + (W - mr) + '" y2="' + y + '" stroke="#ffc857" stroke-opacity=".5" stroke-dasharray="2 4"/><text class="vs" x="' + (ml + 8) + '" y="' + (Number(y) - 5) + '">' + r[1] + '</text>';
+      }
+    });
+    // series
+    let lines = '';
+    CABLES.forEach(c => {
+      const d = c.pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1] * L100).toFixed(1)).join('');
+      const e = c.pts[c.pts.length - 1];
+      lines += '<path d="' + d + '" fill="none" stroke="' + c.col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<circle cx="' + X(e[0]).toFixed(1) + '" cy="' + Y(e[1] * L100).toFixed(1) + '" r="4" fill="' + c.col + '" stroke="#081029" stroke-width="2"/>';
+    });
+    // the user's own frequency
+    const fx = Math.min(x1, Math.max(x0, f));
+    const mark = '<line x1="' + X(fx).toFixed(1) + '" y1="' + mt + '" x2="' + X(fx).toFixed(1) + '" y2="' + (H - mb) + '" stroke="#4cc9ff" stroke-width="1.5"/>' +
+      '<text class="vs" x="' + (X(fx) + (X(fx) > W - 120 ? -6 : 6)).toFixed(1) + '" y="' + (mt + 10) + '" text-anchor="' + (X(fx) > W - 120 ? 'end' : 'start') + '" style="fill:#4cc9ff">Your frequency</text>';
+    const svg = '<svg id="chart-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Chart of cable loss in decibels against frequency for five coax cables over ' + fmtM(Lm) + '">' +
+      '<defs><clipPath id="plotclip"><rect x="' + ml + '" y="' + mt + '" width="' + pw + '" height="' + ph + '"/></clipPath></defs>' + g +
+      '<g clip-path="url(#plotclip)">' + lines + '</g>' + mark +
+      '<text class="vs" x="' + (ml + pw / 2) + '" y="' + (H - 8) + '" text-anchor="middle">Frequency in MHz (log scale)</text>' +
+      '<text class="vs" transform="translate(14 ' + (mt + ph / 2) + ') rotate(-90)" text-anchor="middle">Loss in dB (log scale)</text>' +
+      '<g id="hov" hidden><line id="hov-line" y1="' + mt + '" y2="' + (H - mb) + '" stroke="#eaf2ff" stroke-opacity=".6"/>' +
+      CABLES.map(c => '<circle id="hov-' + c.id + '" r="4" fill="' + c.col + '" stroke="#081029" stroke-width="2" hidden/>').join('') + '</g>' +
+      '<rect id="chart-hit" tabindex="0" x="' + ml + '" y="' + mt + '" width="' + pw + '" height="' + ph + '" fill="transparent" aria-label="Chart readout. Use the left and right arrow keys to move along the frequency axis."/>' +
+      '</svg><div class="tip" id="chart-tip" hidden></div>';
+    $('#c-chart').innerHTML = svg;
+    // hover and keyboard readout
+    const hit = $('#chart-hit'), tip = $('#chart-tip'), hov = $('#hov');
+    let hf = null;
+    function show(freq, px, py) {
+      hf = Math.min(x1, Math.max(x0, freq));
+      const gx = X(hf);
+      hov.removeAttribute('hidden');
+      $('#hov-line').setAttribute('x1', gx); $('#hov-line').setAttribute('x2', gx);
+      tip.textContent = '';
+      const head = document.createElement('div'); head.className = 'th'; head.textContent = nf(hf, hf < 10 ? 2 : 0) + ' MHz'; tip.appendChild(head);
+      CABLES.forEach(c => {
+        const circ = $('#hov-' + c.id), r = loss100ft(c, hf);
+        if (r.est) { circ.setAttribute('hidden', ''); return; }
+        const v = r.a * L100;
+        circ.removeAttribute('hidden'); circ.setAttribute('cx', gx); circ.setAttribute('cy', Y(v));
+        const row = document.createElement('div'); row.className = 'tr';
+        const key = document.createElement('i'); key.style.background = c.col;
+        const val = document.createElement('b'); val.textContent = nf(v, v < 1 ? 3 : 2) + ' dB';
+        const nm = document.createElement('span'); nm.textContent = c.name;
+        row.appendChild(key); row.appendChild(val); row.appendChild(nm); tip.appendChild(row);
+      });
+      tip.removeAttribute('hidden');
+      const svgEl = $('#chart-svg'), sr = svgEl.getBoundingClientRect();
+      const scale = sr.width / W;
+      let left = gx * scale + 14; const tw = tip.offsetWidth;
+      if (left + tw > svgEl.clientWidth) left = gx * scale - tw - 14;
+      tip.style.left = Math.max(4, left) + 'px'; tip.style.top = (py !== undefined ? py : mt * scale + 10) + 'px';
+    }
+    function hide() { hov.setAttribute('hidden', ''); tip.setAttribute('hidden', ''); hf = null; }
+    hit.addEventListener('pointermove', e => {
+      const sr = $('#chart-svg').getBoundingClientRect(), gx = (e.clientX - sr.left) * W / sr.width;
+      show(Math.pow(10, lx(x0) + (gx - ml) / pw * (lx(x1) - lx(x0))), e.clientX - sr.left, Math.max(0, e.clientY - sr.top - 20));
+    });
+    hit.addEventListener('pointerleave', hide);
+    hit.addEventListener('blur', hide);
+    hit.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      const cur = hf === null ? Math.min(x1, Math.max(x0, f)) : hf;
+      show(cur * Math.pow(10, (e.key === 'ArrowRight' ? 1 : -1) * 0.04));
+    });
+    hit.addEventListener('focus', () => { if (hf === null) show(Math.min(x1, Math.max(x0, f))); });
+    $('#c-chart-legend').innerHTML = CABLES.map(c => '<li><i style="background:' + c.col + '"></i>' + c.name + '</li>').join('');
+  }
+  function calcCoax() {
+    const v = coaxInputs(), out = $('#c-out');
+    $('#c-custom').hidden = !v.custom;
+    const hideViz = () => { $('#c-flow-box').hidden = true; $('#c-chart-box').hidden = true; };
+    if (!(v.f >= 0.1 && v.f <= 10000)) { out.innerHTML = bad('Enter a frequency between 0.1 and 10,000 MHz.'); hideViz(); return; }
+    if (!(v.P > 0)) { out.innerHTML = bad('Enter the radio\'s power in watts, more than 0.'); hideViz(); return; }
+    if (!(v.Lm > 0 && v.Lm <= 2000)) { out.innerHTML = bad('Enter a cable length more than 0 and up to 2,000 m.'); hideViz(); return; }
+    if (!(v.swr >= 1 && v.swr <= 20)) { out.innerHTML = bad('Enter an SWR between 1 and 20. Use 1 if you do not know.'); hideViz(); return; }
+    if (!(v.extra >= 0 && v.extra <= 30)) { out.innerHTML = bad('Enter the extra loss in dB, from 0 to 30.'); hideViz(); return; }
+    if (v.custom && !(v.cl >= 0)) { out.innerHTML = bad('Enter the cable\'s loss in dB per 100 m from its datasheet.'); hideViz(); return; }
+    const cable = v.custom ? null : cableById(v.id);
+    const r = evalRun(cable, v);
+    const pct = r.frac * 100;
+    const verdict = r.tot <= 1
+      ? note('good', '<b>Good.</b> The cable loses 1 dB or less, so ' + nf(pct, 0) + '% of the power reaches the antenna.')
+      : r.tot <= 3
+        ? note('warn', '<b>Noticeable.</b> ' + nf(pct, 0) + '% of the power reaches the antenna. A thicker cable or a shorter run would help.')
+        : note('bad', '<b>Poor.</b> More than half of the power is lost in the cable. Use a thicker, lower loss cable or shorten the run.');
+    const estNote = r.est ? note('info', 'Your frequency is outside the range in this cable\'s datasheet, so its loss is an estimate.') : '';
+    out.innerHTML =
+      '<div class="headline"><span class="big">' + nf(r.tot, 2) + ' dB</span><span class="sub">lost between the radio and the antenna</span></div>' + verdict +
+      '<dl class="kv">' +
+      '<div><dt>Power at the antenna</dt><dd>' + nf(r.W, 2) + ' W (' + nf(pct, 1) + '%)</dd></div>' +
+      '<div><dt>Lost as heat</dt><dd>' + nf(v.P - r.W, 2) + ' W</dd></div>' +
+      '<div><dt>Cable loss when matched</dt><dd>' + nf(r.A, 2) + ' dB</dd></div>' +
+      '<div><dt>Extra loss from the SWR</dt><dd>' + nf(r.line - r.A, 2) + ' dB</dd></div>' +
+      '<div><dt>Connectors and adapters</dt><dd>' + nf(v.extra, 2) + ' dB</dd></div>' +
+      '<div><dt>Loss when receiving</dt><dd>about ' + nf(r.tot, 2) + ' dB</dd></div>' +
+      '<div><dt>Range left in clear line of sight</dt><dd>' + nf(Math.pow(10, -r.tot / 20) * 100, 0) + '%</dd></div>' +
+      '</dl>' + estNote;
+    // comparison table: every listed cable at these settings
+    const rows = CABLES.map(c => {
+      const e = evalRun(c, v), sel = (c.id === v.id);
+      return '<tr' + (sel ? ' class="rec"' : '') + '><td class="wrapcell">' + c.name + ' <span class="sub">' + c.maker + '</span></td><td class="num">' + (e.est ? 'est. ' : '') + nf(e.tot, 2) + '</td><td class="num">' + nf(e.W, 1) + ' W (' + nf(e.frac * 100, 0) + '%)</td><td class="num">' + nf(c.od, 1) + '</td></tr>';
+    }).join('');
+    const custRow = v.custom ? '<tr class="rec"><td class="wrapcell">Your cable</td><td class="num">' + nf(r.tot, 2) + '</td><td class="num">' + nf(r.W, 1) + ' W (' + nf(pct, 0) + '%)</td><td class="num">n/a</td></tr>' : '';
+    out.innerHTML += '<div class="tablewrap"><table><thead><tr><th>Cable</th><th class="num">Loss, dB</th><th class="num">At antenna</th><th class="num">Thickness, mm</th></tr></thead><tbody>' + custRow + rows + '</tbody>' +
+      '<caption>Same frequency, length, SWR and extras for every cable. "est." means the frequency is outside that cable\'s datasheet.</caption></table></div>';
+    $('#c-flow').innerHTML = drawFlow(cable, v, r);
+    $('#c-flow-box').hidden = false;
+    drawChart(v.Lm, v.f);
+    $('#c-chart-box').hidden = false;
+  }
+
+  /* ============ 3. COAX CUT LENGTH ============ */
+  function calcCut() {
+    const f = num('u-f'), id = $('#u-cable').value, out = $('#u-out');
+    $('#u-custom').hidden = id !== 'custom';
+    let vf, name;
+    if (id === 'custom') { vf = num('u-cvf') / 100; name = 'your cable'; }
+    else { const c = cableById(id); vf = c.vf; name = c.name + ' (' + c.maker + ')'; }
+    if (!(f >= 0.1 && f <= 10000)) { out.innerHTML = bad('Enter a frequency between 0.1 and 10,000 MHz.'); return; }
+    if (!(vf >= 0.3 && vf <= 1)) { out.innerHTML = bad('Enter a velocity factor between 30 and 100%.'); return; }
+    const lam = C0 / f * vf;
+    const rows = [['Quarter wave', 0.25], ['Half wave', 0.5], ['Full wave', 1]].map(t =>
+      '<tr><td>' + t[0] + '</td><td class="num">' + fmtM(lam * t[1]) + '</td><td class="num">' + fmtFt(lam * t[1]) + '</td></tr>').join('');
+    out.innerHTML =
+      '<div class="headline"><span class="big">' + fmtM(lam / 4) + '</span><span class="sub">of ' + name + ' is a quarter wave at ' + nf(f, 3) + ' MHz</span></div>' +
+      '<div class="tablewrap"><table><thead><tr><th>Electrical length</th><th class="num">Metric</th><th class="num">Imperial</th></tr></thead><tbody>' + rows + '</tbody>' +
+      '<caption>Uses a velocity factor of ' + nf(vf * 100, 0) + '%. Measured from the end of the cable, with the connector pins trimmed flush.</caption></table></div>' +
+      note('info', 'The velocity factor changes a little from batch to batch. If the length matters, measure the cable with an antenna analyser and trim to suit.');
+  }
+
+  /* ============ wiring ============ */
+  const dirty = { c: false, u: false };
+  function syncFreq() {
+    const f = $('#a-f').value;
+    if (!dirty.c) $('#c-f').value = f;
+    if (!dirty.u) $('#u-f').value = f;
+    calcCoax(); calcCut();
+  }
+  $('#a-band').addEventListener('change', function () {
+    if (this.value !== '') { $('#a-f').value = this.value; calcAnt(); syncFreq(); }
+  });
+  ['a-f', 'a-k'].forEach(id => $('#' + id).addEventListener('input', () => {
+    if (id === 'a-f') $('#a-band').value = '';
+    calcAnt(); if (id === 'a-f') syncFreq();
+  }));
+  $('#c-f').addEventListener('input', () => { dirty.c = true; });
+  $('#u-f').addEventListener('input', () => { dirty.u = true; });
+  ['c-f', 'c-pow', 'c-cable', 'c-len', 'c-swr', 'c-extra', 'c-cl', 'c-cvf'].forEach(id => {
+    $('#' + id).addEventListener('input', calcCoax); $('#' + id).addEventListener('change', calcCoax);
+  });
+  ['u-f', 'u-cable', 'u-cvf'].forEach(id => {
+    $('#' + id).addEventListener('input', calcCut); $('#' + id).addEventListener('change', calcCut);
+  });
+  // moving between metres and feet keeps the same physical length
+  let lastUnit = 'm';
+  $('#c-lenunit').addEventListener('change', function () {
+    const L = num('c-len');
+    if (isFinite(L) && this.value !== lastUnit) $('#c-len').value = this.value === 'ft' ? +(L / 0.3048).toFixed(1) : +(L * 0.3048).toFixed(2);
+    lastUnit = this.value; calcCoax();
+  });
+
+  // highlight the section being read in the sticky nav
+  const links = $$('#navlist a'), secs = links.map(a => $(a.getAttribute('href')));
+  function spy() {
+    let cur = 0;
+    secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top < 140) cur = i; });
+    links.forEach((a, i) => a.classList.toggle('on', i === cur));
+  }
+  window.addEventListener('scroll', spy, { passive: true }); spy();
+
+  calcAnt(); calcCoax(); calcCut();
+})();
+</script>
+<script>window.goatcounter = { path: function (p) { return location.host + p; } };</script>
+<script data-goatcounter="https://psyphin.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
