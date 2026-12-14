@@ -7,6 +7,7 @@
 <meta name="description" content="Free antenna length calculator (dipole, quarter-wave, 5/8-wave) and coax cable loss calculator with datasheet figures for RG-58, RG-213, LMR-400 and more.">
 <link rel="canonical" href="https://antenna.psyphin.co.za/">
 <meta name="theme-color" content="#040817">
+<link rel="manifest" href="manifest.webmanifest">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Antenna Length & Coax Loss Calculator">
@@ -18,11 +19,11 @@
 <link rel="icon" href="favicon-96x96.png" type="image/png" sizes="96x96">
 <link rel="icon" href="favicon-192x192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="apple-touch-icon.png" sizes="180x180">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
 <script src="circuit.js" defer></script>
 <style>
+@font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url("fonts/inter-latin-var.woff2") format("woff2")}
+@font-face{font-family:"Sora";font-style:normal;font-weight:500 700;font-display:swap;src:url("fonts/sora-latin-var.woff2") format("woff2")}
+
 /* Design tokens: taken from psyphin.co.za so this page matches the main site */
 :root {
   --bg: #040817; --surface: #0b1330; --surface-2: #101a3c;
@@ -267,6 +268,16 @@ footer a { color: var(--accent); }
 }
 @media print { .nav, .site-header-inner { display: none !important; } .calc { break-inside: avoid; box-shadow: none; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* ------------------------------------------------------------ offline: "Works offline" line + Add to home screen */
+.offline-line { color: var(--text-muted); font-size: 0.9rem; }
+.offline-line strong { color: var(--text); }
+.install { display: block; margin-top: 8px; }
+.install[hidden], .install-help[hidden] { display: none; }
+.install-button { font: inherit; font-size: 0.9rem; color: var(--accent); background: transparent; border: 1px solid rgba(76, 201, 255, 0.45); border-radius: 999px; padding: 6px 14px; min-height: 36px; margin: 0; cursor: pointer; }
+.install-button:hover { background: rgba(76, 201, 255, 0.12); }
+.install-help { display: block; margin-top: 6px; color: var(--text); }
+@media print { .offline-line { display: none; } }
 </style>
 </head>
 <body id="top">
@@ -441,7 +452,8 @@ footer a { color: var(--accent); }
 <footer>
   <p><strong>Antenna &amp; Coax</strong> is part of <a href="https://psyphin.co.za/">PsyPhin</a>. All calculations happen in your browser. The numbers you enter are never sent anywhere. Page visits are counted with privacy-friendly analytics (GoatCounter, no cookies).</p>
   <p>Results are estimates. A transmitter must always be used within its licence and the rules of the regulator, ICASA in South Africa.</p>
-  <p><a href="#top">Back to top ↑</a></p>
+  <p class="offline-line"><strong>Works offline</strong> <span id="offline-state">once you've opened it with signal.</span><span class="install" id="install" hidden> <button type="button" class="install-button" id="install-button">Add to home screen</button><span class="install-help" id="install-help" hidden></span></span></p>
+<p><a href="#top">Back to top ↑</a></p>
 </footer>
 </div>
 
@@ -849,6 +861,17 @@ footer a { color: var(--accent); }
 
   calcAnt(); calcCoax();
 })();
+</script>
+<script src="install.js"></script>
+<script>
+  // Save the page on this device so it opens with no signal, and say so once that has happened.
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+    navigator.serviceWorker.ready.then(function () {
+      var el = document.getElementById("offline-state");
+      if (el) { el.textContent = "and is saved on this device now, so it opens with no signal."; }
+    });
+  }
 </script>
 <script>window.goatcounter = { path: function (p) { return location.host + p; } };</script>
 <script data-goatcounter="https://psyphin.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
